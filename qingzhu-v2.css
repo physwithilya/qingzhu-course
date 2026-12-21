@@ -70,3 +70,23 @@ h1,h2{font-weight:600;letter-spacing:-.035em}h2{font-size:clamp(30px,3.3vw,43px)
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
 @media print{.q2-hero,.q2-vocab,.q2-tool{display:none!important}}
+/* Browser QA refinements */
+.site-header .account-button{display:none}
+.q2-vocab-slider{overflow:clip;width:100%}
+.q2-slide-dots{gap:1px}
+.q2-slide-dots>button,.q2-slide-dots>button.active{position:relative;background:transparent;width:14px;min-width:14px;height:24px}
+.q2-slide-dots>button::after{content:"";position:absolute;inset:8px 3px;background:#9bad92;border-radius:9px}
+.q2-slide-dots>button.active::after{background:#193c30;inset:7px 1px}
+.q2-ink-grid{width:258px;max-width:100%;height:258px;min-height:258px;justify-self:center}
+.q2-stroke-body{grid-template-columns:minmax(258px,0.8fr) minmax(0,1.2fr)}
+.aside-note p,.aside-note small,.aside-note>span{color:#405a48}
+@media(max-width:1100px){
+ .site-header{height:auto;min-height:0;flex-wrap:wrap;padding-top:10px;padding-bottom:7px;row-gap:3px}
+ .site-header>.brand{order:0}.site-header .header-actions{order:1;margin-left:auto;flex-shrink:0}
+ .site-header .main-nav,.site-header .main-nav.open{position:static;display:flex;flex-direction:row;align-items:center;background:transparent;box-shadow:none;border:0;order:2;flex:1 0 100%;justify-content:space-between;gap:9px;padding:3px 0}
+ .site-header .main-nav a{font-size:12px;padding:6px 0}.site-header .mobile-menu{display:none!important}
+ .lesson-tabs a{flex:1 1 22%}
+}
+@media(max-width:1000px){.q2-stroke-body{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.lesson-tabs a{flex:1 1 29%}.q2-ink-grid{min-height:250px;height:250px;width:250px}}
+@media(max-width:420px){.site-header .main-nav a{font-size:11px}.q2-slide-controls{flex-wrap:wrap;justify-content:space-between}.q2-slide-dots{order:-1;flex-basis:100%}.q2-slide-dots>button,.q2-slide-dots>button.active{width:19px;min-width:19px}.q2-slide-dots>button::after{inset:8px 5px}.q2-slide-dots>button.active::after{inset:7px 2px}}

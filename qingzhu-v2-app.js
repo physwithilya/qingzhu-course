@@ -30,7 +30,7 @@ function Q2Vocab({topic}) {
   const [active,setActive]=U.useState(0),[flipped,flip]=U.useState(false),[hidePinyin,setHide]=U.useState(false);
   U.useEffect(()=>{
     if(!globalThis.Swiper||!host.current) return;
-    const s=new Swiper(host.current,{slidesPerView:1,spaceBetween:18,speed:280,allowTouchMove:true,grabCursor:true,on:{slideChange(w){setActive(w.activeIndex);flip(false)}}});
+    const s=new Swiper(host.current,{slidesPerView:1,spaceBetween:18,speed:280,allowTouchMove:true,grabCursor:true,a11y:{scrollOnFocus:false},on:{slideChange(w){setActive(w.activeIndex);flip(false)}}});
     slider.current=s;
     return()=>{s.destroy(true,true);slider.current=null};
   },[topic.id]);
@@ -87,12 +87,12 @@ function Q2Stroke({topic}) {
 }
 function Q2Voice({topic}) {
   const [index,setIndex]=U.useState(0),[ready,setReady]=U.useState(false),[playing,setPlaying]=U.useState(false),[elapsed,setElapsed]=U.useState(0),[duration,setDuration]=U.useState(0),[rate,setRate]=U.useState(1),[loop,setLoop]=U.useState(false),[err,setErr]=U.useState("");
-  const [recStatus,setRecStatus]=U.useState(""),[recActive,setRecActive]=U.useState(false),[recURL,setRecURL]=U.useState("");
-  const host=U.useRef(null),wave=U.useRef(null),media=U.useRef(null),mic=U.useRef(null),record=U.useRef(null),recordURL=U.useRef(""),alive=U.useRef(false),localPlayer=U.useRef(null);
+  const [recStatus,setRecStatus]=U.useState(""),[recActive,setRecActive]=U.useState(false),[recPending,setRecPending]=U.useState(false),[recURL,setRecURL]=U.useState(""),[recName,setRecName]=U.useState("");
+  const host=U.useRef(null),wave=U.useRef(null),media=U.useRef(null),mic=U.useRef(null),record=U.useRef(null),recordURL=U.useRef(""),alive=U.useRef(false),localPlayer=U.useRef(null),timer=U.useRef(null);
   const word=topic.vocab[index],entry=QzExactNativeAudio(word.h);
   U.useEffect(()=>{
     alive.current=true;
-    return()=>{alive.current=false;try{if(record.current?.state==="recording")record.current.stop()}catch{}mic.current?.getTracks().forEach(t=>t.stop());if(recordURL.current)URL.revokeObjectURL(recordURL.current)};
+    return()=>{alive.current=false;clearTimeout(timer.current);try{if(record.current?.state==="recording")record.current.stop()}catch{}mic.current?.getTracks().forEach(t=>t.stop());if(recordURL.current)URL.revokeObjectURL(recordURL.current)};
   },[]);
   U.useEffect(()=>{
     setReady(false);setPlaying(false);setElapsed(0);setDuration(0);setErr("");
@@ -105,30 +105,32 @@ function Q2Voice({topic}) {
     return()=>{active=false;Uu(audio);ws.destroy();audio.removeAttribute("src");audio.load();wave.current=null;media.current=null};
   },[word.h]);
   U.useEffect(()=>{if(media.current){media.current.playbackRate=rate;media.current.preservesPitch=true;media.current.loop=loop}},[rate,loop,ready]);
-  const time=t=>Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0");
+  const time=t=>Math.max(0,t||0).toFixed(1).replace(".",",");
   const startRecord=async()=>{
     if(!navigator.mediaDevices?.getUserMedia||!globalThis.MediaRecorder){setRecStatus("Запись с микрофона недоступна в этом браузере.");return}
+    if(recPending||recActive)return;
     try{
-      setRecStatus("Разреши доступ к микрофону.");const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      setRecPending(true);setRecStatus("Разреши доступ к микрофону.");const stream=await navigator.mediaDevices.getUserMedia({audio:true});
       if(!alive.current){stream.getTracks().forEach(t=>t.stop());return}
       media.current?.pause();localPlayer.current?.pause();mic.current=stream;const mr=new MediaRecorder(stream),chunks=[];record.current=mr;
       mr.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
-      mr.onstop=()=>{stream.getTracks().forEach(t=>t.stop());mic.current=null;if(!alive.current)return;setRecActive(false);if(recordURL.current)URL.revokeObjectURL(recordURL.current);const url=URL.createObjectURL(new Blob(chunks,{type:mr.mimeType||"audio/webm"}));recordURL.current=url;setRecURL(url);setRecStatus("Готово. Сравни свою запись с образцом.")};
-      mr.start();setRecActive(true);setRecStatus("Запись идёт. Произнеси "+word.h+" и нажми «Завершить».");
-    }catch{mic.current?.getTracks().forEach(t=>t.stop());mic.current=null;setRecStatus("Микрофон недоступен. Можно продолжить обычное аудирование.")}
+      mr.onstop=()=>{clearTimeout(timer.current);stream.getTracks().forEach(t=>t.stop());mic.current=null;if(!alive.current)return;setRecActive(false);if(recordURL.current)URL.revokeObjectURL(recordURL.current);const url=URL.createObjectURL(new Blob(chunks,{type:mr.mimeType||"audio/webm"}));recordURL.current=url;setRecURL(url);setRecName("qingzhu-"+word.h+"."+(mr.mimeType.includes("mp4")?"m4a":mr.mimeType.includes("ogg")?"ogg":"webm"));setRecStatus("Готово: "+word.h+". Сравни свою запись с образцом или скачай её.")};
+      mr.start();setRecPending(false);setRecActive(true);setRecStatus("Запись идёт. Произнеси "+word.h+" и нажми «Завершить» (не более 30 секунд).");
+      timer.current=setTimeout(()=>{if(mr.state==="recording")mr.stop()},30000);
+    }catch{mic.current?.getTracks().forEach(t=>t.stop());mic.current=null;if(alive.current){setRecPending(false);setRecActive(false);setRecStatus("Микрофон недоступен. Можно продолжить обычное аудирование.")}}
   };
   const source=entry?.sourceType==="teacher-recording"?"Запись Дарьи Романовой":entry?.sourceType==="human-dictionary"?"Живая словарная запись":"Оригинальная запись учебника";
   return QingzhuV2El("section",{className:"q2-tool q2-voice",id:"q2-voice"},
     QingzhuV2El("div",{className:"q2-tool-heading"},QingzhuV2El("span",{className:"q2-small-label"},"听说 · Произношение"),QingzhuV2El("h2",null,"Послушай и повтори"),QingzhuV2El("p",null,"Один иероглиф или слово — одна живая запись.")),
-    QingzhuV2El("div",{className:"q2-voice-select"},QingzhuV2El("label",null,"Слово",QingzhuV2El("select",{value:index,disabled:recActive,onChange:e=>setIndex(Number(e.target.value))},topic.vocab.map((w,i)=>QingzhuV2El("option",{key:w.h,value:i},w.h+" · "+w.r)))),QingzhuV2El("div",{className:"q2-voice-word"},QingzhuV2El("b",{lang:"zh"},word.h),QingzhuV2El("span",null,word.p))),
-    QingzhuV2El("div",{className:"q2-wave-panel"},QingzhuV2El("div",{className:"q2-wave-title"},QingzhuV2El("span",null,source),QingzhuV2El("span",null,time(elapsed)+" / "+time(duration))),
+    QingzhuV2El("div",{className:"q2-voice-select"},QingzhuV2El("label",null,"Слово",QingzhuV2El("select",{value:index,disabled:recActive||recPending,onChange:e=>setIndex(Number(e.target.value))},topic.vocab.map((w,i)=>QingzhuV2El("option",{key:w.h,value:i},w.h+" · "+w.r)))),QingzhuV2El("div",{className:"q2-voice-word"},QingzhuV2El("b",{lang:"zh"},word.h),QingzhuV2El("span",null,word.p))),
+    QingzhuV2El("div",{className:"q2-wave-panel"},QingzhuV2El("div",{className:"q2-wave-title"},QingzhuV2El("span",null,source),QingzhuV2El("span",null,time(elapsed)+" / "+time(duration)+" с")),
       QingzhuV2El("div",{className:"q2-wave-row"},QingzhuV2El("button",{type:"button",className:"q2-play",disabled:!ready,"aria-label":playing?"Пауза":"Послушать "+word.h,onClick:()=>{const w=wave.current;if(w){if(!playing)Ou(media.current);w.playPause().catch(()=>setErr("Не удалось воспроизвести запись."))}}},playing?"Ⅱ":"▶"),QingzhuV2El("div",{className:"q2-wave",ref:host,"aria-label":"Звуковая волна"})),
       QingzhuV2El("div",{className:"q2-voice-controls"},QingzhuV2Button("С начала",()=>{wave.current?.pause();wave.current?.setTime(0)},{disabled:!ready}),QingzhuV2El("label",null,"Темп ",QingzhuV2El("select",{value:rate,onChange:e=>setRate(Number(e.target.value))},[0.75,0.9,1].map(r=>QingzhuV2El("option",{value:r,key:r},r+"×")))),QingzhuV2El("label",{className:"q2-loop"},QingzhuV2El("input",{type:"checkbox",checked:loop,onChange:e=>setLoop(e.target.checked)}),"Повтор")),
       err&&QingzhuV2El("p",{role:"status",className:"q2-notice"},err)
     ),
     QingzhuV2El("div",{className:"q2-record"},QingzhuV2El("div",null,QingzhuV2El("b",null,"Моя запись"),QingzhuV2El("p",null,"Запиши произношение и сравни его с образцом. Запись не отправляется на сервер.")),
-      QingzhuV2Button(recActive?"■ Завершить":"● Записать",recActive?()=>record.current?.stop():startRecord,{className:"button outline small q2-mic"}),
-      recURL&&QingzhuV2El("audio",{ref:localPlayer,controls:true,src:recURL,onPlay:()=>{media.current?.pause();Ou(localPlayer.current)}}),recStatus&&QingzhuV2El("p",{className:"q2-notice",role:"status"},recStatus))
+      QingzhuV2Button(recActive?"■ Завершить":recPending?"Ожидаем микрофон…":"● Записать",recActive?()=>record.current?.stop():startRecord,{className:"button outline small q2-mic",disabled:recPending}),
+      recURL&&QingzhuV2El("audio",{ref:localPlayer,controls:true,src:recURL,onPlay:()=>{media.current?.pause();Ou(localPlayer.current)}}),recURL&&QingzhuV2El("a",{className:"button outline small",href:recURL,download:recName},"Скачать запись"),recStatus&&QingzhuV2El("p",{className:"q2-notice",role:"status"},recStatus))
   );
 }
 function Q2Sort() {
