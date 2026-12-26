@@ -272,3 +272,49 @@ button,a{touch-action:manipulation}
  .qz-ribbon{background:none;color:black}
 }
 
+/* On narrow screens keep the navigator fixed to a single row. */
+.qz-bar .qz-rail{overflow:visible}
+.qz-more span,.qz-popup a.qz-extra{display:none}
+.qz-rail>*:not(.qz-more):after{bottom:0}
+.qz-three button{min-height:44px}
+.qz-rail .qz-more{position:relative}
+@media(max-width:760px){
+ .qz-cover{height:calc(211px + 116vw);background:linear-gradient(164deg,#c1d0c8,#eee7dc 36%,#d1d3c9 47%)}
+ .qz-cover:after{height:32%}
+ .qz-autograph{bottom:max(81px,21vw)}
+ .qz-bar .qz-rail{margin:0 4vw}
+ .qz-bar .qz-rail>*{padding:0 3px}
+ .qz-popup{padding-inline:18px}
+ .qz-popup>a{min-height:44px}
+ .qz-rail .qz-more{background:transparent}
+}
+@media(min-width:550px) and (max-width:760px){
+ .qz-cover{height:calc(245px + 111vw)}
+ .qz-autograph{font-size:5vw;bottom:5vw}
+}
+@media(max-width:549px){
+ .qz-home .qz-rail>a{display:none}
+ .qz-home .qz-popup a.qz-extra{display:flex}
+ .qz-bar .qz-rail .qz-more{width:46px}
+ .qz-more span{display:inline}
+ .qz-inside .qz-rail{gap:0}
+ .qz-inside .qz-rail .qz-more{margin-left:0}
+ .qz-inside .qz-rail>*{font-size:clamp(10px,2.91vw,13px);padding:0 1px}
+ .qz-mast .qz-top{min-height:66px}
+ .qz-three button{font-size:4vw}
+ .qz-popup .qz-sources button{gap:7px}
+ .qz-popup .qz-sources{justify-content:flex-start;gap:4vw}
+ .qz-popup a:last-of-type{border-bottom:1px solid var(--line)}
+}
+@media(max-width:360px){
+ .qz-bar .qz-rail{margin:0 2vw}
+ .qz-rail>*{font-size:11px}
+ .qz-inside .qz-rail>a:nth-child(4){display:none}
+ .qz-inside .qz-popup a.qz-extra:nth-last-of-type(1){display:flex}
+ .qz-inside .qz-rail>*{font-size:11px}
+ .qz-title h1{font-size:10.4vw}
+ .qz-sources button{font-size:13px}
+ .qz-cover{height:calc(232px + 116vw)}
+ .qz-popup .qz-sources button{font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){.qz-title h1,.qz-three,.qz-face strong{animation:none}}
